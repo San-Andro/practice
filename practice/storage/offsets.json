@@ -1,0 +1,20 @@
+{
+  "orders": {
+    "default-group": {
+      "committed": 18,
+      "cursor": 19
+    },
+    "group-a": {
+      "committed": 0,
+      "cursor": 2
+    },
+    "group-b": {
+      "committed": 0,
+      "cursor": 2
+    },
+    "workers": {
+      "committed": 18,
+      "cursor": 22
+    }
+  }
+}

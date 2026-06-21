@@ -1,0 +1,92 @@
+services:
+  broker:
+    build:
+      context: .
+      dockerfile: Dockerfile.broker
+    ports:
+      - "8080:8080"
+    environment:
+      BROKER_ADDR: ":8080"
+      STORAGE_DIR: /data/storage
+    volumes:
+      - broker-storage:/data/storage
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  manager:
+    build:
+      context: .
+      dockerfile: Dockerfile.manager
+    ports:
+      - "8081:8081"
+    environment:
+      MANAGER_ADDR: ":8081"
+      STORAGE_DIR: /data/storage
+    volumes:
+      - broker-storage:/data/storage
+    depends_on:
+      broker:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8081/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  publisher:
+    build:
+      context: .
+      dockerfile: Dockerfile.publisher
+    environment:
+      BROKER_URL: http://broker:8080
+      TOPIC: orders
+      MESSAGE: "hello-from-docker-publisher"
+    depends_on:
+      broker:
+        condition: service_healthy
+      manager:
+        condition: service_healthy
+    profiles:
+      - clients
+
+  consumer-1:
+    build:
+      context: .
+      dockerfile: Dockerfile.consumer
+    environment:
+      BROKER_URL: http://broker:8080
+      MANAGER_URL: http://manager:8081
+      GROUP_ID: workers
+      TOPIC: orders
+      CONSUMER_NAME: consumer-1
+    depends_on:
+      broker:
+        condition: service_healthy
+      manager:
+        condition: service_healthy
+    profiles:
+      - clients
+
+  consumer-2:
+    build:
+      context: .
+      dockerfile: Dockerfile.consumer
+    environment:
+      BROKER_URL: http://broker:8080
+      MANAGER_URL: http://manager:8081
+      GROUP_ID: workers
+      TOPIC: orders
+      CONSUMER_NAME: consumer-2
+    depends_on:
+      broker:
+        condition: service_healthy
+      manager:
+        condition: service_healthy
+    profiles:
+      - clients
+
+volumes:
+  broker-storage:
